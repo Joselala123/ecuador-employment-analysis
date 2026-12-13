@@ -1,0 +1,18 @@
+# Microdatos y documentación de origen (descarga local desde INEC)
+inputs/*
+!inputs/README.md
+
+# Base consolidada y cruces para revisión local
+outputs/*_limpio.csv
+outputs/detalle_local/
+
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.vscode/
+.DS_Store
+Thumbs.db
