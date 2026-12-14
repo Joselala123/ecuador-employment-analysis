@@ -22,9 +22,8 @@ El proyecto es descriptivo y exploratorio; no utiliza modelos de machine learnin
 | Registros excluidos | 2.769.515 (23,58 %) |
 | Variables en el CSV limpio | 28 |
 | Población analizada | Registros de afiliación privada y pública con mes, sueldo y días válidos |
-| Tamaño de lote | 50.000 registros |
 
-Las exclusiones responden al alcance poblacional o a datos esenciales inválidos, no necesariamente a errores del registro. Se conservan valores faltantes en variables auxiliares y cada análisis utiliza los registros con las dimensiones requeridas disponibles. Los conteos representan registros, no personas únicas.
+Las exclusiones responden al alcance poblacional o a datos esenciales inválidos, no necesariamente a errores del registro.
 
 ## 2. Ingeniería y transformación de datos
 
@@ -37,8 +36,6 @@ El flujo de trabajo está diseñado para procesar millones de filas sin cargar l
 5. **Feature engineering:** cálculo de RDL e IID por registro durante la lectura del CSV limpio. Estas métricas se calculan en memoria para el análisis, no se añaden al CSV limpio almacenado.
 6. **Agregación por lotes:** `groupby()` y `agg()` calculan sumas y conteos por mes, actividad, tamaño empresarial, provincia y combinación actividad–tamaño. Diccionarios acumuladores (`defaultdict`) consolidan resultados entre lotes.
 7. **Transformaciones analíticas:** `pivot_table()` reorganiza series mensuales; `merge()` integra métricas y volúmenes; `melt()` convierte datos a formato largo; `transform()` calcula totales de referencia para el LQ. Se construyen variaciones porcentuales e índices con octubre = 100.
-
-Una decisión técnica central es calcular cada promedio global como **suma acumulada / conteo acumulado de valores válidos**, en lugar de promediar los promedios de los lotes. Esto evita que lotes de diferente tamaño reciban el mismo peso. Para el Gini se acumulan histogramas por provincia y mes, evitando ordenar todos los salarios individuales en memoria.
 
 ## 3. Métricas derivadas
 
@@ -59,25 +56,46 @@ El notebook aplica la metodología **What–Why–How** para seleccionar las var
 
 | Pregunta | Enfoque y visualización |
 |---|---|
-| ¿Cómo cambiaron los sueldos y los días trabajados por actividad económica? | Mapas de calor divergentes: variaciones respecto a octubre en los diez sectores con más registros. |
-| ¿Qué sectores ofrecen mejores condiciones laborales según los indicadores seleccionados? | Dispersión de burbujas: IID en X, RDL en Y, IER en color y volumen de registros en tamaño; diez sectores con mayor volumen entre los que tienen indicadores disponibles. |
-| ¿Las empresas grandes presentan mayor estabilidad en sus indicadores que las pequeñas? | Paneles de series temporales por tamaño empresarial, normalizadas con octubre = 100. |
+| ¿Cómo cambiaron los sueldos y los días trabajados en los diferentes sectores económicos durante los últimos tres meses de 2025? | Mapas de calor divergentes: variaciones respecto a octubre en los diez sectores con más registros. |
+| ¿Qué sectores ofrecen mejores condiciones laborales? | Dispersión de burbujas: IID en X, RDL en Y, IER en color y volumen de registros en tamaño; diez sectores con mayor volumen entre los que tienen indicadores disponibles. |
+| ¿Las empresas grandes ofrecen condiciones laborales más estables que las pequeñas? | Paneles de series temporales por tamaño empresarial, normalizadas con octubre = 100. |
 | ¿Qué sectores cambiaron más al llegar diciembre? | Barras horizontales de los diez mayores cambios absolutos de VPR, entre sectores con al menos 1.000 registros. |
-| ¿En qué provincias existe mayor desigualdad salarial? | Mapa de calor de Gini aproximado por provincia y mes. |
+| ¿En qué provincias del Ecuador existe mayor desigualdad salarial? | Mapa de calor de Gini aproximado por provincia y mes. |
 
 ### Visualizaciones del proyecto
 
+#### ¿Cómo cambiaron los sueldos y los días trabajados en los diferentes sectores económicos durante los últimos tres meses de 2025?
 ![Cambios laborales por actividad económica](viz/cambios_laborales_actividad.png)
+**Resultados observados:** En diciembre predominó el crecimiento de las remuneraciones y de los días laborados respecto a octubre. Sin embargo, en la mayoría de las actividades analizadas, las remuneraciones aumentaron proporcionalmente más que los días laborados. 
 
+**Métricas utilizadas:** VPR y variación porcentual de los días laborados promedio respecto a octubre.
+
+#### ¿Qué sectores ofrecen mejores condiciones laborales?
 ![Remuneración e intensidad laboral por sector](viz/remuneracion_intensidad_sector.png)
+**Resultados observados:** se observa una asociación positiva entre la intensidad laboral y la remuneración diaria. Los sectores de enseñanza, salud, administración pública y manufactura se sitúan por encima de las medianas de ambos indicadores. Sin embargo, el gráfico no demuestra causalidad ni significancia estadística de dicha asociación.
 
+**Métricas utilizadas:** RDL, IID, IER y numero de registros.
+
+#### ¿Las empresas grandes ofrecen condiciones laborales más estables que las pequeñas?
 ![Cambios laborales según tamaño empresarial](viz/cambios_laborales_tamano.png)
 
+**Resultados observados:** Las grandes empresas y las microempresas presentaron las menores variaciones en sus remuneraciones promedio, mientras que las empresas medianas A y pequeñas registraron los mayores incrementos salariales. Los días laborados permanecieron relativamente estables en todas las categorías. No se observa una relación directa entre el tamaño empresarial y la estabilidad salarial.
+
+**Métricas utilizadas:** Sueldo promedio y días laborados promedio (base 100).
+
+#### ¿Qué sectores cambiaron más al llegar diciembre?
 ![Cambios salariales entre octubre y diciembre](viz/cambios_salariales_oct-dic.png)
 
+**Resultados observados:** Las actividades financieras y de seguros registraron el mayor incremento salarial (6,27 %), seguidas del comercio (5,59 %), las actividades inmobiliarias (4,76 %) y la construcción (4,50 %). Los diez sectores con mayores variaciones absolutas presentaron incrementos salariales.
+
+**Métricas utilizadas:** VPR.
+
+#### ¿En qué provincias del Ecuador existe mayor desigualdad salarial?
 ![Desigualdad salarial por provincia](viz/desigualdad_salarial_prov_oct-dic.png)
 
-El LQ se calcula adicionalmente como tabla de especialización territorial, aunque no tiene una visualización propia en esta versión.
+**Resultados observados:** En diciembre, Pichincha presentó la mayor desigualdad salarial (0,397), seguida de Zamora Chinchipe (0,395), mientras que Orellana registró la menor (0,268). Tungurahua presentó el mayor incremento de desigualdad entre octubre y diciembre. En general, la desigualdad salarial permaneció relativamente estable durante el trimestre.
+
+**Métricas utilizadas:** Coeficiente de Gini.
 
 ## 5. Herramientas y competencias técnicas
 
@@ -101,14 +119,14 @@ ecuador-employment-analysis/
 │   └── REESS_2025_limpieza_por_lotes.ipynb
 ├── outputs/                       # Resultados agregados en CSV
 │   ├── REESS_2025_resumen_limpieza.csv
-│   ├── metricas_mensuales.csv
+│   ├── Métricas_mensuales.csv
 │   ├── ...                        # Otras tablas agregadas
 │   ├── detalle_local/             # Generado localmente; excluido de Git
 │   └── REESS_2025_10_11_12_limpio.csv  # Generado localmente; excluido de Git
 └── viz/                           # Cinco gráficos PNG incluidos
 ```
 
-Las tablas incluidas en el repositorio contienen el reporte de limpieza y las métricas agregadas de las dimensiones generales y del cruce actividad–tamaño. La tabla provincia–actividad (LQ) contiene grupos con muy pocos registros y se exporta íntegramente a `outputs/detalle_local/` para revisión antes de una eventual publicación. El resto de las tablas se incluye en `outputs/`. No se altera ninguna fórmula ni se descartan observaciones del análisis por esta separación de archivos.
+Las tablas incluidas en el repositorio contienen el reporte de limpieza y las métricas agregadas de las dimensiones generales y del cruce actividad–tamaño. El resto de las tablas se incluye en `outputs/`. 
 
 ## 7. Cómo ejecutar el proyecto
 
